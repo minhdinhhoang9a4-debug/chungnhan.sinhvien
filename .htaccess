@@ -1,0 +1,24 @@
+# 1. Chặn người ngoài xem trực tiếp file JSON và TXT bảo mật
+<FilesMatch "\.(json|txt|log)$">
+    Order allow,deny
+    Deny from all
+</FilesMatch>
+
+# 2. Bật rewrite engine và đặt file mặc định
+RewriteEngine On
+DirectoryIndex index.php view.php
+
+# 3. Tự động chuyển hướng từ HTTP sang HTTPS an toàn
+RewriteCond %{HTTPS} off
+RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+<Files 403.shtml>
+order allow,deny
+allow from all
+</Files>
+
+deny from 20.217.186.29
+deny from 45.138.12.35
+deny from 134.185.81.61
+deny from 14.230.156.101
+deny from 140.245.118.100
+deny from 129.221.206.31

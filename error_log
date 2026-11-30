@@ -1,0 +1,16 @@
+[04-Jun-2026 08:22:44 UTC] PHP Notice:  Undefined index: maloai in /home/vncdct/public_html/chungnhan.sinhvien.cdct.edu.vn/view.php on line 27
+[04-Jun-2026 09:03:43 UTC] PHP Notice:  Undefined index: maloai in /home/vncdct/public_html/chungnhan.sinhvien.cdct.edu.vn/view.php on line 27
+[04-Jun-2026 09:04:02 UTC] PHP Notice:  Undefined index: maloai in /home/vncdct/public_html/chungnhan.sinhvien.cdct.edu.vn/view.php on line 27
+[04-Jun-2026 09:04:08 UTC] PHP Notice:  Undefined index: maloai in /home/vncdct/public_html/chungnhan.sinhvien.cdct.edu.vn/view.php on line 27
+[04-Jun-2026 09:49:56 UTC] PHP Notice:  Undefined index: maloai in /home/vncdct/public_html/chungnhan.sinhvien.cdct.edu.vn/view.php on line 27
+[04-Jun-2026 09:50:00 UTC] PHP Notice:  Undefined index: maloai in /home/vncdct/public_html/chungnhan.sinhvien.cdct.edu.vn/view.php on line 27
+[04-Jun-2026 09:53:16 UTC] PHP Notice:  Undefined index: maloai in /home/vncdct/public_html/chungnhan.sinhvien.cdct.edu.vn/view.php on line 27
+[04-Jun-2026 10:17:10 UTC] PHP Notice:  Undefined index: maloai in /home/vncdct/public_html/chungnhan.sinhvien.cdct.edu.vn/view.php on line 27
+[03-Aug-2026 13:54:34 UTC] PHP Warning:  file_get_contents(https://script.google.com/macros/s/AKfycbwGY55BeWwZbvED4NgvyF7nnW5Bh5jN6busdVPnsb4I8C6FjQT7a9R4L9mROk-eWpym/exec?name=Trần): failed to open stream: HTTP request failed! HTTP/1.0 404 Not Found
+ in /home/vncdct/public_html/chungnhan.sinhvien.cdct.edu.vn/test.php on line 7
+[03-Aug-2026 14:46:15 UTC] PHP Warning:  file_get_contents(https://script.google.com/macros/s/AKfycbwGY55BeWwZbvED4NgvyF7nnW5Bh5jN6busdVPnsb4I8C6FjQT7a9R4L9mROk-eWpym/exec?name=Trần): failed to open stream: HTTP request failed! HTTP/1.0 404 Not Found
+ in /home/vncdct/public_html/chungnhan.sinhvien.cdct.edu.vn/test.php on line 7
+[17-Sep-2026 11:08:06 UTC] PHP Warning:  file_get_contents(https://script.google.com/macros/s/AKfycbwGY55BeWwZbvED4NgvyF7nnW5Bh5jN6busdVPnsb4I8C6FjQT7a9R4L9mROk-eWpym/exec?name=Trần): failed to open stream: HTTP request failed! HTTP/1.0 404 Not Found
+ in /home/vncdct/public_html/chungnhan.sinhvien.cdct.edu.vn/test.php on line 7
+[15-Nov-2026 10:50:52 UTC] PHP Warning:  file_get_contents(): php_network_getaddresses: getaddrinfo failed: Name or service not known in /home/vncdct/public_html/chungnhan.sinhvien.cdct.edu.vn/test.php on line 7
+[15-Nov-2026 10:50:52 UTC] PHP Warning:  file_get_contents(https://script.google.com/macros/s/AKfycbwGY55BeWwZbvED4NgvyF7nnW5Bh5jN6busdVPnsb4I8C6FjQT7a9R4L9mROk-eWpym/exec?name=Trần): failed to open stream: php_network_getaddresses: getaddrinfo failed: Name or service not known in /home/vncdct/public_html/chungnhan.sinhvien.cdct.edu.vn/test.php on line 7
