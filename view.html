@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1160">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<title>Giấy chứng nhận</title>
+<style>
+@font-face {
+    font-family: 'FS';
+    src: url('assets/fonts/FS BLONDESCRIPT-REGULAR.OTF') format('opentype'),
+         url('assets/fonts/FS BLONDESCRIPT-REGULAR.TTF') format('truetype');
+}
+@font-face {
+    font-family: 'CANDARA';
+    src: url('assets/fonts/CANDARA.TTF') format('truetype');
+}
+body {
+    margin: 0;
+    padding: 20px 0;
+    background: #f0f0f0;
+    font-family: Arial, Helvetica, sans-serif;
+    min-width: 1123px;
+    -webkit-touch-callout: none !important;
+    -webkit-user-select: none !important;
+    user-select: none !important;
+}
+.certificate-wrapper {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+}
+.certificate {
+    width: 1123px;
+    height: 794px;
+    margin: auto;
+    position: relative;
+    background: #fff;
+    box-shadow: 0 0 10px rgba(0,0,0,0.1);
+}
+.certificate img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    -webkit-touch-callout: none !important;
+    -webkit-user-select: none !important;
+    user-select: none !important;
+    pointer-events: none !important;
+}
+.name {
+    position: absolute;
+    top: 270px;
+    left: 0;
+    right: 0;
+    text-align: center;
+    font-family: 'FS', cursive, Arial;
+    font-size: 45px;
+    font-weight: bold;
+    color: #000;
+    white-space: nowrap;
+}
+.class {
+    position: absolute;
+    top: 340px;
+    left: 0;
+    right: 0;
+    text-align: center;
+    font-family: 'FS', cursive, Arial;
+    font-size: 35px;
+    color: #000;
+    white-space: nowrap;
+}
+.content {
+    position: absolute;
+    top: 390px;
+    left: 60px;
+    right: 60px;
+    font-family: 'CANDARA', sans-serif, Arial;
+    font-weight: bold;
+    text-align: center;
+    font-size: 28px;
+    line-height: 1.35;
+    color: #000;
+    max-height: 125px;
+    overflow: hidden;
+}
+.date {
+    position: absolute;
+    top: 535px;
+    left: 570px;
+    right: 120px;
+    text-align: center;
+    font-family: 'Arial', sans-serif, Arial;
+    font-style: italic;
+    font-size: 21px;
+    line-height: 1.6;
+    color: #000;
+    white-space: nowrap;
+}
+.print {
+    text-align: center;
+    margin-bottom: 20px;
+}
+.print button {
+    padding: 10px 20px;
+    border: none;
+    background: #005baa;
+    color: white;
+    cursor: pointer;
+    font-size: 16px;
+    border-radius: 5px;
+    margin: 0 5px;
+}
+@media print {
+    .print, .no-print {
+        display: none !important;
+    }
+    body {
+        background: white;
+        padding: 0;
+    }
+}
+</style>
+</head>
+<body>
+
+<div id="error-box" style="display:none; text-align:center; padding:50px; font-size:20px; color:red;"></div>
+
+<div id="main-content" style="display:none;">
+    <div class="print">
+        <button onclick="window.print()">🖨 In chứng nhận</button>
+        <button onclick="downloadCertificate()">📥 Tải ảnh</button>
+    </div>
+
+    <div class="no-print" style="text-align:right; margin-right: 90px; margin-bottom:10px;">
+        👁️ <span id="view-count">1</span> lượt xem
+    </div>
+
+    <div class="certificate-wrapper">
+        <div class="certificate">
+            <img id="cert-template" src="" alt="Phôi chứng nhận">
+            <div class="name">
+                <span style="font-weight:400 !important;font-size:40px;font-family: 'FS', cursive">Đồng chí</span>
+                <span id="cert-name"></span>
+            </div>
+            <div class="class">
+                Chi đoàn <span id="cert-class"></span>
+            </div>
+            <div class="content" id="cert-content"></div>
+            <div class="date">
+                Cần Thơ, ngày <span id="cert-date"></span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let currentStudentName = "SinhVien";
+
+function decodeUTF8Base64(base64) {
+    const binString = atob(base64);
+    const bytes = Uint8Array.from(binString, (m) => m.codePointAt(0));
+    return new TextDecoder().decode(bytes);
+}
+
+function showError(msg) {
+    document.getElementById('error-box').innerText = msg;
+    document.getElementById('error-box').style.display = 'block';
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+    const params = new URLSearchParams(window.location.search);
+    const rawData = params.get('data');
+
+    if (!rawData) {
+        showError('Không có dữ liệu chứng nhận');
+        return;
+    }
+
+    try {
+        const row = JSON.parse(decodeUTF8Base64(rawData));
+        if (!row || !row.hoten) {
+            showError('Dữ liệu không hợp lệ');
+            return;
+        }
+
+        // Đếm lượt xem từng chứng nhận
+        const viewKey = 'cert_view_' + row.hoten + '|' + (row.hoatdong || '');
+        let views = parseInt(localStorage.getItem(viewKey) || '0') + 1;
+        localStorage.setItem(viewKey, views);
+        document.getElementById('view-count').innerText = views.toLocaleString('vi-VN');
+
+        // Gán đường dẫn ảnh phôi
+        const templatePath = 'assets/' + String(row.maloai || '').trim() + '.png';
+        const imgEl = document.getElementById('cert-template');
+        imgEl.onerror = function() {
+            document.getElementById('main-content').style.display = 'none';
+            showError('Không tìm thấy mẫu chứng nhận: ' + templatePath);
+        };
+        imgEl.src = templatePath;
+
+        // Điền thông tin vào chứng nhận
+        currentStudentName = row.hoten;
+        document.getElementById('cert-name').innerText = row.hoten;
+        document.getElementById('cert-class').innerText = row.lop || '';
+        document.getElementById('cert-content').innerText = row.noidung || '';
+        document.getElementById('cert-date').innerText = row.ngaycap || '';
+
+        document.getElementById('main-content').style.display = 'block';
+    } catch (e) {
+        showError('Dữ liệu không hợp lệ');
+        console.error(e);
+    }
+});
+
+function downloadCertificate() {
+    const cert = document.querySelector('.certificate');
+    html2canvas(cert, {
+        scale: 2,
+        useCORS: true,
+        allowTaint: true
+    }).then(canvas => {
+        const imageUrl = canvas.toDataURL('image/png');
+        const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+
+        if (isMobile) {
+            const newTab = window.open();
+            if (newTab) {
+                newTab.document.write('<img src="' + imageUrl + '" style="width:100%; height:auto;"/>');
+                newTab.document.write('<p style="text-align:center; font-size:18px; margin-top:20px;">Nhấn giữ vào ảnh để lưu về máy</p>');
+            } else {
+                window.location.href = imageUrl;
+            }
+        } else {
+            const safeName = currentStudentName.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9]/g, "_");
+            const link = document.createElement('a');
+            link.download = 'GiayChungNhan_' + safeName + '.png';
+            link.href = imageUrl;
+            link.click();
+        }
+    });
+}
+
+// Chặn chuột phải & phím tắt
+document.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('keydown', e => {
+    if (e.key === 'F12' || e.keyCode === 123 ||
+        (e.ctrlKey && (e.key === 'u' || e.key === 'U' || e.keyCode === 85)) ||
+        (e.ctrlKey && (e.key === 's' || e.key === 'S' || e.keyCode === 83)) ||
+        (e.ctrlKey && e.shiftKey && ['I','i','J','j','C','c'].includes(e.key))) {
+        e.preventDefault();
+        return false;
+    }
+});
+</script>
+
+</body>
+</html>
