@@ -183,3 +183,21 @@ function timkiem() {
             });
 
             html += `</tbody></table></div>`;
+            document.getElementById("ketqua").innerHTML = html;
+        })
+        .catch(error => {
+            document.getElementById("loading").style.display = "none";
+            alert("Có lỗi khi tra cứu dữ liệu");
+            console.error(error);
+        });
+}
+
+document.getElementById("name").addEventListener("keypress", function(e) {
+    if (e.key === "Enter") {
+        timkiem();
+    }
+});
+</script>
+
+</body>
+</html>
