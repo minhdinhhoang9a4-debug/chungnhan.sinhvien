@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=1160">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <title>Giấy chứng nhận</title>
 <style>
@@ -15,28 +15,69 @@
     font-family: 'CANDARA';
     src: url('assets/fonts/CANDARA.TTF') format('truetype');
 }
+* {
+    box-sizing: border-box;
+}
 body {
     margin: 0;
-    padding: 20px 0;
+    padding: 16px 10px;
     background: #f0f0f0;
     font-family: Arial, Helvetica, sans-serif;
-    min-width: 1123px;
     -webkit-touch-callout: none !important;
     -webkit-user-select: none !important;
     user-select: none !important;
+    overflow-x: hidden;
 }
-.certificate-wrapper {
+.print {
+    text-align: center;
+    margin-bottom: 14px;
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+.print button {
+    padding: 10px 20px;
+    border: none;
+    background: #005baa;
+    color: white;
+    cursor: pointer;
+    font-size: 16px;
+    font-weight: 600;
+    border-radius: 6px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.15);
+}
+.print button:active {
+    transform: scale(0.97);
+}
+.view-bar {
+    max-width: 1123px;
+    margin: 0 auto 10px auto;
+    text-align: right;
+    font-size: 15px;
+    color: #444;
+    padding-right: 6px;
+}
+/* Khung bao ngoài tự động tính toán tỷ lệ thu phóng vừa màn hình điện thoại */
+.certificate-viewport {
     width: 100%;
     display: flex;
     justify-content: center;
+    align-items: flex-start;
+    overflow: hidden;
+}
+.certificate-wrapper {
+    width: 1123px;
+    height: 794px;
+    transform-origin: top center;
+    flex-shrink: 0;
 }
 .certificate {
     width: 1123px;
     height: 794px;
-    margin: auto;
     position: relative;
     background: #fff;
-    box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    box-shadow: 0 4px 15px rgba(0,0,0,0.12);
 }
 .certificate img {
     width: 100%;
@@ -49,7 +90,7 @@ body {
 }
 .name {
     position: absolute;
-    top: 270px;
+    top: 268px;
     left: 0;
     right: 0;
     text-align: center;
@@ -61,32 +102,33 @@ body {
 }
 .class {
     position: absolute;
-    top: 340px;
+    top: 336px;
     left: 0;
     right: 0;
     text-align: center;
     font-family: 'FS', cursive, Arial;
-    font-size: 35px;
+    font-size: 34px;
     color: #000;
     white-space: nowrap;
 }
 .content {
     position: absolute;
-    top: 390px;
-    left: 60px;
-    right: 60px;
+    top: 386px;
+    left: 65px;
+    right: 65px;
     font-family: 'CANDARA', sans-serif, Arial;
     font-weight: bold;
     text-align: center;
-    font-size: 28px;
-    line-height: 1.35;
+    font-size: 24px;
+    line-height: 1.3;
     color: #000;
-    max-height: 125px;
-    overflow: hidden;
+    max-height: 145px;
+    overflow: visible;
+    word-wrap: break-word;
 }
 .date {
     position: absolute;
-    top: 535px;
+    top: 538px;
     left: 570px;
     right: 120px;
     text-align: center;
@@ -97,19 +139,18 @@ body {
     color: #000;
     white-space: nowrap;
 }
-.print {
-    text-align: center;
-    margin-bottom: 20px;
-}
-.print button {
-    padding: 10px 20px;
-    border: none;
-    background: #005baa;
-    color: white;
-    cursor: pointer;
-    font-size: 16px;
-    border-radius: 5px;
-    margin: 0 5px;
+@media (max-width: 600px) {
+    .print button {
+        flex: 1;
+        max-width: 180px;
+        padding: 12px 14px;
+        font-size: 15px;
+    }
+    .view-bar {
+        font-size: 14px;
+        text-align: center;
+        padding-right: 0;
+    }
 }
 @media print {
     .print, .no-print {
@@ -119,12 +160,18 @@ body {
         background: white;
         padding: 0;
     }
+    .certificate-viewport {
+        height: auto !important;
+    }
+    .certificate-wrapper {
+        transform: none !important;
+    }
 }
 </style>
 </head>
 <body>
 
-<div id="error-box" style="display:none; text-align:center; padding:50px; font-size:20px; color:red;"></div>
+<div id="error-box" style="display:none; text-align:center; padding:50px; font-size:18px; color:red;"></div>
 
 <div id="main-content" style="display:none;">
     <div class="print">
@@ -132,23 +179,25 @@ body {
         <button onclick="downloadCertificate()">📥 Tải ảnh</button>
     </div>
 
-    <div class="no-print" style="text-align:right; margin-right: 90px; margin-bottom:10px;">
+    <div class="no-print view-bar">
         👁️ <span id="view-count">1</span> lượt xem
     </div>
 
-    <div class="certificate-wrapper">
-        <div class="certificate">
-            <img id="cert-template" src="" alt="Phôi chứng nhận">
-            <div class="name">
-                <span style="font-weight:400 !important;font-size:40px;font-family: 'FS', cursive">Đồng chí</span>
-                <span id="cert-name"></span>
-            </div>
-            <div class="class">
-                Chi đoàn <span id="cert-class"></span>
-            </div>
-            <div class="content" id="cert-content"></div>
-            <div class="date">
-                Cần Thơ, ngày <span id="cert-date"></span>
+    <div class="certificate-viewport" id="cert-viewport">
+        <div class="certificate-wrapper" id="cert-wrapper">
+            <div class="certificate">
+                <img id="cert-template" src="" alt="Phôi chứng nhận">
+                <div class="name">
+                    <span style="font-weight:400 !important;font-size:40px;font-family: 'FS', cursive">Đồng chí</span>
+                    <span id="cert-name"></span>
+                </div>
+                <div class="class">
+                    Chi đoàn <span id="cert-class"></span>
+                </div>
+                <div class="content" id="cert-content"></div>
+                <div class="date">
+                    Cần Thơ, ngày <span id="cert-date"></span>
+                </div>
             </div>
         </div>
     </div>
@@ -167,6 +216,28 @@ function showError(msg) {
     document.getElementById('error-box').innerText = msg;
     document.getElementById('error-box').style.display = 'block';
 }
+
+// Tự động co giãn khung chứng nhận vừa khít chiều ngang màn hình điện thoại
+function scaleCertificateToFit() {
+    const viewport = document.getElementById('cert-viewport');
+    const wrapper = document.getElementById('cert-wrapper');
+    if (!viewport || !wrapper) return;
+
+    const availableWidth = viewport.clientWidth;
+    const baseWidth = 1123;
+    const baseHeight = 794;
+
+    if (availableWidth < baseWidth) {
+        const scale = availableWidth / baseWidth;
+        wrapper.style.transform = `scale(${scale})`;
+        viewport.style.height = `${baseHeight * scale}px`;
+    } else {
+        wrapper.style.transform = 'none';
+        viewport.style.height = `${baseHeight}px`;
+    }
+}
+
+window.addEventListener('resize', scaleCertificateToFit);
 
 window.addEventListener('DOMContentLoaded', () => {
     const params = new URLSearchParams(window.location.search);
@@ -203,10 +274,20 @@ window.addEventListener('DOMContentLoaded', () => {
         currentStudentName = row.hoten;
         document.getElementById('cert-name').innerText = row.hoten;
         document.getElementById('cert-class').innerText = row.lop || '';
-        document.getElementById('cert-content').innerText = row.noidung || '';
+        
+        const contentEl = document.getElementById('cert-content');
+        const contentText = row.noidung || '';
+        contentEl.innerText = contentText;
+        // Tự động thu nhỏ cỡ chữ nhẹ nếu tên hoạt động quá dài (> 130 ký tự)
+        if (contentText.length > 130) {
+            contentEl.style.fontSize = '22px';
+            contentEl.style.lineHeight = '1.25';
+        }
+
         document.getElementById('cert-date').innerText = row.ngaycap || '';
 
         document.getElementById('main-content').style.display = 'block';
+        scaleCertificateToFit();
     } catch (e) {
         showError('Dữ liệu không hợp lệ');
         console.error(e);
@@ -214,20 +295,28 @@ window.addEventListener('DOMContentLoaded', () => {
 });
 
 function downloadCertificate() {
+    const wrapper = document.getElementById('cert-wrapper');
     const cert = document.querySelector('.certificate');
+    
+    // Tạm trả về tỷ lệ 1:1 trước khi chụp ảnh để ảnh xuất ra sắc nét, không bị lệch
+    const prevTransform = wrapper.style.transform;
+    wrapper.style.transform = 'none';
+
     html2canvas(cert, {
         scale: 2,
         useCORS: true,
         allowTaint: true
     }).then(canvas => {
+        wrapper.style.transform = prevTransform;
         const imageUrl = canvas.toDataURL('image/png');
         const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 
         if (isMobile) {
             const newTab = window.open();
             if (newTab) {
-                newTab.document.write('<img src="' + imageUrl + '" style="width:100%; height:auto;"/>');
-                newTab.document.write('<p style="text-align:center; font-size:18px; margin-top:20px;">Nhấn giữ vào ảnh để lưu về máy</p>');
+                newTab.document.write('<meta name="viewport" content="width=device-width, initial-scale=1.0">');
+                newTab.document.write('<img src="' + imageUrl + '" style="width:100%; height:auto; display:block;"/>');
+                newTab.document.write('<p style="text-align:center; font-family:sans-serif; font-size:16px; margin-top:16px;">Nhấn giữ vào ảnh để lưu về máy</p>');
             } else {
                 window.location.href = imageUrl;
             }
@@ -238,6 +327,8 @@ function downloadCertificate() {
             link.href = imageUrl;
             link.click();
         }
+    }).catch(() => {
+        wrapper.style.transform = prevTransform;
     });
 }
 
