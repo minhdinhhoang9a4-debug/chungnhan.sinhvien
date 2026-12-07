@@ -18,23 +18,23 @@
 * {
     box-sizing: border-box;
 }
+
+/* =========================================================
+   GIAO DIỆN MẶC ĐỊNH TRÊN MÁY TÍNH (GIỮ NGUYÊN NHƯ CŨ)
+   ========================================================= */
 body {
     margin: 0;
-    padding: 16px 10px;
+    padding: 20px 0;
     background: #f0f0f0;
     font-family: Arial, Helvetica, sans-serif;
+    min-width: 1123px;
     -webkit-touch-callout: none !important;
     -webkit-user-select: none !important;
     user-select: none !important;
-    overflow-x: hidden;
 }
 .print {
     text-align: center;
-    margin-bottom: 14px;
-    display: flex;
-    justify-content: center;
-    gap: 10px;
-    flex-wrap: wrap;
+    margin-bottom: 20px;
 }
 .print button {
     padding: 10px 20px;
@@ -43,41 +43,31 @@ body {
     color: white;
     cursor: pointer;
     font-size: 16px;
-    font-weight: 600;
-    border-radius: 6px;
-    box-shadow: 0 2px 5px rgba(0,0,0,0.15);
-}
-.print button:active {
-    transform: scale(0.97);
+    border-radius: 5px;
+    margin: 0 5px;
 }
 .view-bar {
-    max-width: 1123px;
-    margin: 0 auto 10px auto;
     text-align: right;
-    font-size: 15px;
-    color: #444;
-    padding-right: 6px;
+    margin-right: 90px;
+    margin-bottom: 10px;
 }
-/* Khung bao ngoài tự động tính toán tỷ lệ thu phóng vừa màn hình điện thoại */
 .certificate-viewport {
     width: 100%;
     display: flex;
     justify-content: center;
-    align-items: flex-start;
-    overflow: hidden;
 }
 .certificate-wrapper {
     width: 1123px;
     height: 794px;
-    transform-origin: top center;
-    flex-shrink: 0;
+    margin: auto;
 }
 .certificate {
     width: 1123px;
     height: 794px;
+    margin: auto;
     position: relative;
     background: #fff;
-    box-shadow: 0 4px 15px rgba(0,0,0,0.12);
+    box-shadow: 0 0 10px rgba(0,0,0,0.1);
 }
 .certificate img {
     width: 100%;
@@ -90,7 +80,7 @@ body {
 }
 .name {
     position: absolute;
-    top: 268px;
+    top: 270px;
     left: 0;
     right: 0;
     text-align: center;
@@ -102,24 +92,24 @@ body {
 }
 .class {
     position: absolute;
-    top: 336px;
+    top: 340px;
     left: 0;
     right: 0;
     text-align: center;
     font-family: 'FS', cursive, Arial;
-    font-size: 34px;
+    font-size: 35px;
     color: #000;
     white-space: nowrap;
 }
 .content {
     position: absolute;
-    top: 386px;
-    left: 65px;
-    right: 65px;
+    top: 388px;
+    left: 60px;
+    right: 60px;
     font-family: 'CANDARA', sans-serif, Arial;
     font-weight: bold;
     text-align: center;
-    font-size: 24px;
+    font-size: 25px;
     line-height: 1.3;
     color: #000;
     max-height: 145px;
@@ -139,19 +129,48 @@ body {
     color: #000;
     white-space: nowrap;
 }
-@media (max-width: 600px) {
+
+/* =========================================================
+   CHỈ ÁP DỤNG KHI MỞ TRÊN ĐIỆN THOẠI (MÀN HÌNH <= 768px)
+   ========================================================= */
+@media (max-width: 768px) {
+    body {
+        min-width: unset !important;
+        padding: 14px 8px;
+        overflow-x: hidden;
+    }
+    .print {
+        display: flex;
+        justify-content: center;
+        gap: 10px;
+        margin-bottom: 12px;
+    }
     .print button {
         flex: 1;
-        max-width: 180px;
-        padding: 12px 14px;
+        max-width: 175px;
+        margin: 0;
+        padding: 12px 10px;
         font-size: 15px;
+        font-weight: bold;
     }
     .view-bar {
-        font-size: 14px;
         text-align: center;
-        padding-right: 0;
+        margin-right: 0;
+        margin-bottom: 10px;
+        font-size: 14px;
+    }
+    .certificate-viewport {
+        width: 100%;
+        overflow: hidden;
+        align-items: flex-start;
+    }
+    .certificate-wrapper {
+        margin: 0;
+        transform-origin: top center;
+        flex-shrink: 0;
     }
 }
+
 @media print {
     .print, .no-print {
         display: none !important;
@@ -171,7 +190,7 @@ body {
 </head>
 <body>
 
-<div id="error-box" style="display:none; text-align:center; padding:50px; font-size:18px; color:red;"></div>
+<div id="error-box" style="display:none; text-align:center; padding:50px; font-size:20px; color:red;"></div>
 
 <div id="main-content" style="display:none;">
     <div class="print">
@@ -217,23 +236,23 @@ function showError(msg) {
     document.getElementById('error-box').style.display = 'block';
 }
 
-// Tự động co giãn khung chứng nhận vừa khít chiều ngang màn hình điện thoại
+// Chỉ co giãn phôi chứng nhận khi mở trên màn hình điện thoại (<= 768px)
 function scaleCertificateToFit() {
     const viewport = document.getElementById('cert-viewport');
     const wrapper = document.getElementById('cert-wrapper');
     if (!viewport || !wrapper) return;
 
-    const availableWidth = viewport.clientWidth;
     const baseWidth = 1123;
     const baseHeight = 794;
 
-    if (availableWidth < baseWidth) {
+    if (window.innerWidth <= 768) {
+        const availableWidth = viewport.clientWidth;
         const scale = availableWidth / baseWidth;
         wrapper.style.transform = `scale(${scale})`;
         viewport.style.height = `${baseHeight * scale}px`;
     } else {
-        wrapper.style.transform = 'none';
-        viewport.style.height = `${baseHeight}px`;
+        wrapper.style.transform = '';
+        viewport.style.height = '';
     }
 }
 
@@ -274,11 +293,10 @@ window.addEventListener('DOMContentLoaded', () => {
         currentStudentName = row.hoten;
         document.getElementById('cert-name').innerText = row.hoten;
         document.getElementById('cert-class').innerText = row.lop || '';
-        
+
         const contentEl = document.getElementById('cert-content');
         const contentText = row.noidung || '';
         contentEl.innerText = contentText;
-        // Tự động thu nhỏ cỡ chữ nhẹ nếu tên hoạt động quá dài (> 130 ký tự)
         if (contentText.length > 130) {
             contentEl.style.fontSize = '22px';
             contentEl.style.lineHeight = '1.25';
@@ -297,8 +315,8 @@ window.addEventListener('DOMContentLoaded', () => {
 function downloadCertificate() {
     const wrapper = document.getElementById('cert-wrapper');
     const cert = document.querySelector('.certificate');
-    
-    // Tạm trả về tỷ lệ 1:1 trước khi chụp ảnh để ảnh xuất ra sắc nét, không bị lệch
+
+    // Trả về tỷ lệ gốc 1:1 trước khi xuất ảnh
     const prevTransform = wrapper.style.transform;
     wrapper.style.transform = 'none';
 
