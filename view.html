@@ -199,7 +199,7 @@ body {
     </div>
 
     <div class="no-print view-bar">
-        👁️ <span id="view-count">1</span> lượt xem
+        👁️ <span id="view-count">...</span> lượt xem
     </div>
 
     <div class="certificate-viewport" id="cert-viewport">
@@ -223,6 +223,7 @@ body {
 </div>
 
 <script>
+const API_URL = 'https://script.google.com/macros/s/AKfycbzAQlozLt6Wh-BTStp2yG-jCJ4Gq2sI72DTKewtPSb8oFXi7bJkxHwM0qbsGXwURm8R/exec';
 let currentStudentName = "SinhVien";
 
 function decodeUTF8Base64(base64) {
@@ -274,11 +275,16 @@ window.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        // Đếm lượt xem từng chứng nhận
-        const viewKey = 'cert_view_' + row.hoten + '|' + (row.hoatdong || '');
-        let views = parseInt(localStorage.getItem(viewKey) || '0') + 1;
-        localStorage.setItem(viewKey, views);
-        document.getElementById('view-count').innerText = views.toLocaleString('vi-VN');
+        // Đếm lượt xem từng chứng nhận: lưu trên Google Sheets (sheet riêng "Stats")
+        const viewKey = String(row.hoten).trim() + '|' + String(row.hoatdong || '').trim();
+        fetch(API_URL + '?action=hitView&key=' + encodeURIComponent(viewKey))
+            .then(r => r.json())
+            .then(d => {
+                if (d && d.count != null) {
+                    document.getElementById('view-count').innerText = Number(d.count).toLocaleString('vi-VN');
+                }
+            })
+            .catch(err => console.error(err));
 
         // Gán đường dẫn ảnh phôi
         const templatePath = 'assets/' + String(row.maloai || '').trim() + '.png';
