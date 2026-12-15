@@ -10,7 +10,26 @@
 <!-- html2canvas chỉ được tải khi cần (sau khi chứng nhận đã hiện), không làm chậm lúc mở trang -->
 <title>Giấy chứng nhận</title>
 <style>
-/* Font được nạp bằng JavaScript (FontFace) ở cuối file để chờ tải xong trước khi xuất ảnh */
+/* Font khai báo bằng CSS (như bản gốc) để html2canvas mang được font sang bản sao khi tạo ảnh.
+   Tên file có dấu cách nên viết %20; tên file phải đúng chữ HOA/thường như trên máy chủ. */
+@font-face {
+    font-family: 'FS';
+    src: url('assets/fonts/FS%20BLONDESCRIPT-REGULAR.OTF') format('opentype');
+    font-weight: 400;
+    font-display: swap;
+}
+@font-face {
+    font-family: 'CANDARA';
+    src: url('assets/fonts/CANDARA.TTF') format('truetype');
+    font-weight: 400;
+    font-display: swap;
+}
+@font-face {
+    font-family: 'CANDARA';
+    src: url('assets/fonts/CANDARAB.TTF') format('truetype');   /* Candara đậm thật */
+    font-weight: 700;
+    font-display: swap;
+}
 * {
     box-sizing: border-box;
 }
@@ -370,29 +389,18 @@ body {
 const API_URL   = 'https://script.google.com/macros/s/AKfycby9EttAb_RVw6o10oD66JaZM-4AgLI1mESCdX5m9O0F2kmmbT21sjAraGutyMyiYVUz/exec';
 const ASSET_DIR = 'assets/';          // Thư mục chứa phôi: cert_CN01.png, cert_CN02.png...
 const HTML2CANVAS_URL = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
-const FONT_DIR  = 'assets/fonts/';    // Thư mục chứa font (tên file phải đúng chữ HOA/thường)
-const FONT_FILES = [
-    // [tên font dùng trong CSS, tên file, độ đậm]
-    ['FS',      'FS BLONDESCRIPT-REGULAR.OTF', '400'],
-    ['CANDARA', 'CANDARA.TTF',                 '400'],
-    ['CANDARA', 'CANDARAB.TTF',                '700']   // Candara đậm thật, không phải đậm giả
-];
 // =========================================================
 
 let currentStudentName = "SinhVien";
 let templateReady = Promise.resolve();
 
-// Nạp font và giữ lại "lời hứa" để chờ trước khi đo chữ / xuất ảnh
-const fontsReady = Promise.all(FONT_FILES.map(([family, file, weight]) => {
-    try {
-        const face = new FontFace(family, `url("${FONT_DIR}${encodeURIComponent(file)}")`, { weight });
-        return face.load()
-            .then(f => document.fonts.add(f))
-            .catch(err => console.warn('Không tải được font:', FONT_DIR + file, err));
-    } catch (e) {
-        return Promise.resolve();
-    }
-}));
+// Yêu cầu trình duyệt tải font ngay và chờ tải xong trước khi đo chữ / xuất ảnh
+// (font được khai báo bằng @font-face trong CSS ở đầu file)
+const fontsReady = Promise.all([
+    "400 45px 'FS'",
+    "400 28px 'CANDARA'",
+    "700 28px 'CANDARA'"
+].map(f => document.fonts.load(f).catch(() => {}))).catch(() => {});
 
 function decodeUTF8Base64(base64) {
     const binString = atob(base64);
