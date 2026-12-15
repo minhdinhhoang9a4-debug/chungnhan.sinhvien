@@ -52,10 +52,17 @@ body { background: #f5f6fa; }
 </div>
 
 <script>
-const API_URL = 'https://script.google.com/macros/s/AKfycbzAQlozLt6Wh-BTStp2yG-jCJ4Gq2sI72DTKewtPSb8oFXi7bJkxHwM0qbsGXwURm8R/exec';
+const API_URL = 'https://script.google.com/macros/s/AKfycbytKKWX22Nh5JYeQ9Sa0lSA2uOzDOO1Rkv3OWMH66k104s9NOflZQuO1ImeL3af8Bv3/exec';
 
 // Đếm lượt truy cập: lưu trên Google Sheets (sheet riêng "Stats")
-fetch(API_URL + '?action=hitVisit')
+// Mỗi phiên trình duyệt chỉ đếm 1 lần (F5 không bị cộng thêm)
+let visitAction = 'hitVisit';
+try {
+    if (sessionStorage.getItem('visited')) visitAction = 'getVisit';
+    sessionStorage.setItem('visited', '1');
+} catch (e) {}
+
+fetch(API_URL + '?action=' + visitAction)
     .then(r => r.json())
     .then(d => {
         if (d && d.count != null) {
@@ -63,13 +70,6 @@ fetch(API_URL + '?action=hitVisit')
         }
     })
     .catch(err => console.error(err));
-
-function encodeUTF8Base64(str) {
-    const bytes = new TextEncoder().encode(str);
-    let binString = "";
-    bytes.forEach((byte) => { binString += String.fromCodePoint(byte); });
-    return btoa(binString);
-}
 
 function escapeHtml(text) {
     if (!text) return '';
@@ -118,14 +118,15 @@ function timkiem() {
             `;
 
             data.forEach(row => {
-                let link = encodeURIComponent(encodeUTF8Base64(JSON.stringify(row)));
+                // Link chỉ chứa mã chứng nhận, dữ liệu được lấy lại từ Google Sheets khi mở
+                let link = encodeURIComponent(row.id || '');
                 html += `
                     <tr>
                         <td>${escapeHtml(row.hoten)}</td>
                         <td>${escapeHtml(row.lop)}</td>
                         <td>${escapeHtml(row.noidung)}</td>
                         <td>
-                            <a target="_blank" class="btn btn-success btn-sm" href="view.html?data=${link}">
+                            <a target="_blank" class="btn btn-success btn-sm" href="view.html?id=${link}">
                                 Xem chứng nhận
                             </a>
                         </td>
