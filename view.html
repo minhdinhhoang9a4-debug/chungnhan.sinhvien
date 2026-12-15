@@ -386,7 +386,7 @@ body {
 
 <script>
 // ======================= CẤU HÌNH =======================
-const API_URL   = 'https://script.google.com/macros/s/AKfycby9EttAb_RVw6o10oD66JaZM-4AgLI1mESCdX5m9O0F2kmmbT21sjAraGutyMyiYVUz/exec';
+const API_URL   = 'https://script.google.com/macros/s/AKfycbwBspYaZHJ7FarLIolR_wS8MKfPx1t2qyNt-5F-aRvuMxV9G2xXVXnPZ2GdqeJSht_T/exec';
 const ASSET_DIR = 'assets/';          // Thư mục chứa phôi: cert_CN01.png, cert_CN02.png...
 const HTML2CANVAS_URL = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
 // =========================================================
@@ -408,12 +408,40 @@ function decodeUTF8Base64(base64) {
     return new TextDecoder().decode(bytes);
 }
 
-function showError(msg) {
+function showError(msg, canRetry) {
+    clearTimeout(slowTimer);
     document.getElementById('loading-box').style.display = 'none';
     document.getElementById('main-content').style.display = 'none';
-    document.getElementById('error-box').innerText = msg;
-    document.getElementById('error-box').style.display = 'block';
+    const box = document.getElementById('error-box');
+    box.innerText = msg;
+    if (canRetry) {
+        const btn = document.createElement('button');
+        btn.innerText = '🔄 Thử lại';
+        btn.style.cssText = 'display:block;margin:20px auto 0;padding:10px 24px;border:none;border-radius:5px;background:#005baa;color:#fff;font-size:16px;cursor:pointer;';
+        btn.onclick = () => location.reload();
+        box.appendChild(btn);
+    }
+    box.style.display = 'block';
 }
+
+// Gọi Apps Script có giới hạn thời gian chờ => trang không bao giờ bị treo mãi
+function fetchJSON(url, timeoutMs) {
+    const ctrl = ('AbortController' in window) ? new AbortController() : null;
+    const timer = setTimeout(() => ctrl && ctrl.abort(), timeoutMs || 30000);
+    return fetch(url, ctrl ? { signal: ctrl.signal } : {})
+        .then(r => r.text())
+        .then(t => {
+            try { return JSON.parse(t); }
+            catch (e) { throw new Error('Máy chủ không trả về dữ liệu hợp lệ: ' + t.slice(0, 200)); }
+        })
+        .finally(() => clearTimeout(timer));
+}
+
+// Nếu chờ lâu thì báo cho người xem biết hệ thống vẫn đang chạy
+let slowTimer = setTimeout(() => {
+    const box = document.getElementById('loading-box');
+    if (box) box.innerText = 'Hệ thống đang tải dữ liệu, vui lòng chờ thêm ít giây...';
+}, 6000);
 
 // Co giãn phôi chứng nhận khi màn hình hẹp hơn phôi (điện thoại dọc/ngang, máy tính bảng)
 const SCALE_BREAKPOINT = 1162;
@@ -471,7 +499,7 @@ async function init() {
         if (local) await renderCertificate(local, id);
 
         // Luôn kiểm tra lại với Google Sheets
-        const res = await fetch(API_URL + '?action=get&id=' + id).then(r => r.json());
+        const res = await fetchJSON(API_URL + '?action=get&id=' + id, 30000);
 
         if (!res || !res.ok || !res.data) {
             showError('Không tìm thấy chứng nhận. Mã chứng nhận không đúng hoặc thông tin đã được cập nhật.');
@@ -485,7 +513,12 @@ async function init() {
     } catch (e) {
         console.error(e);
         // Mất mạng nhưng đã có dữ liệu lưu trên máy => vẫn giữ chứng nhận đang hiện
-        if (!local) showError('Có lỗi khi tải chứng nhận, vui lòng thử lại.');
+        if (!local) {
+            const timeout = e && e.name === 'AbortError';
+            showError(timeout
+                ? 'Máy chủ phản hồi quá lâu. Vui lòng bấm Thử lại.'
+                : 'Có lỗi khi tải chứng nhận, vui lòng thử lại.', true);
+        }
     }
 }
 
@@ -495,8 +528,7 @@ function loadViews(id) {
     let count = '1';
     try { if (sessionStorage.getItem(seenKey)) count = '0'; } catch (e) {}
 
-    fetch(API_URL + '?action=views&id=' + id + '&count=' + count)
-        .then(r => r.json())
+    fetchJSON(API_URL + '?action=views&id=' + id + '&count=' + count, 30000)
         .then(d => {
             try { sessionStorage.setItem(seenKey, '1'); } catch (e) {}
             if (d && d.views != null) {
@@ -538,7 +570,7 @@ async function resolveLegacyLink(rawData) {
         if (!old || !old.hoten) return null;
 
         const norm = v => String(v || '').normalize('NFC').trim();
-        const list = await fetch(API_URL + '?name=' + encodeURIComponent(norm(old.hoten))).then(r => r.json());
+        const list = await fetchJSON(API_URL + '?name=' + encodeURIComponent(norm(old.hoten)), 30000);
         if (!Array.isArray(list)) return null;
 
         const match = list.find(r =>
@@ -550,20 +582,25 @@ async function resolveLegacyLink(rawData) {
         return match ? match.id : null;
     } catch (e) {
         console.error(e);
-        return null;
+        throw e;   // Lỗi mạng / máy chủ => báo lỗi có nút Thử lại, không báo "không hợp lệ"
     }
 }
 
 async function renderCertificate(row, id) {
-    // Chỉ cho phép mã phôi gồm chữ, số, gạch dưới, gạch ngang
-    const maloai = String(row.maloai || '').trim();
-    if (!/^[A-Za-z0-9_-]+$/.test(maloai)) {
-        showError('Mẫu chứng nhận không hợp lệ');
+    // Mã phôi lấy từ cột E. Chấp nhận cả khi ghi kèm đuôi (cert_CN01.png) hoặc có dấu cách;
+    // chỉ chặn ký tự đường dẫn (/ \ ..) để không thể trỏ tới file khác ngoài thư mục phôi.
+    const maloai = String(row.maloai || '').trim().replace(/\.(png|jpe?g|webp)$/i, '');
+    if (!maloai) {
+        showError('Chứng nhận này chưa có mã mẫu phôi (cột E trong Google Sheets đang trống).');
+        return;
+    }
+    if (/[\/\\]|\.\./.test(maloai)) {
+        showError('Mã mẫu chứng nhận không hợp lệ: "' + maloai + '"');
         return;
     }
 
     // Gán đường dẫn ảnh phôi
-    const templatePath = ASSET_DIR + maloai + '.png';
+    const templatePath = ASSET_DIR + encodeURIComponent(maloai) + '.png';
     const imgEl = document.getElementById('cert-template');
     templateReady = new Promise((resolve, reject) => {
         imgEl.onload = resolve;
@@ -582,6 +619,7 @@ async function renderCertificate(row, id) {
     // Mã QR dẫn về đúng chứng nhận này (dữ liệu xác thực từ Google Sheets)
     renderQR(window.location.origin + window.location.pathname + '?id=' + id);
 
+    clearTimeout(slowTimer);
     document.getElementById('loading-box').style.display = 'none';
     document.getElementById('main-content').style.display = 'block';
     scaleCertificateToFit();
