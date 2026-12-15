@@ -3,8 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<!-- Mở sẵn kết nối tới máy chủ Google để tải dữ liệu nhanh hơn -->
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js" defer></script>
+<!-- html2canvas chỉ được tải khi cần (sau khi chứng nhận đã hiện), không làm chậm lúc mở trang -->
 <title>Giấy chứng nhận</title>
 <style>
 /* Font được nạp bằng JavaScript (FontFace) ở cuối file để chờ tải xong trước khi xuất ảnh */
@@ -364,8 +367,9 @@ body {
 
 <script>
 // ======================= CẤU HÌNH =======================
-const API_URL   = 'https://script.google.com/macros/s/AKfycbytKKWX22Nh5JYeQ9Sa0lSA2uOzDOO1Rkv3OWMH66k104s9NOflZQuO1ImeL3af8Bv3/exec';
+const API_URL   = 'https://script.google.com/macros/s/AKfycby9EttAb_RVw6o10oD66JaZM-4AgLI1mESCdX5m9O0F2kmmbT21sjAraGutyMyiYVUz/exec';
 const ASSET_DIR = 'assets/';          // Thư mục chứa phôi: cert_CN01.png, cert_CN02.png...
+const HTML2CANVAS_URL = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
 const FONT_DIR  = 'assets/fonts/';    // Thư mục chứa font (tên file phải đúng chữ HOA/thường)
 const FONT_FILES = [
     // [tên font dùng trong CSS, tên file, độ đậm]
@@ -433,6 +437,7 @@ window.addEventListener('DOMContentLoaded', init);
 async function init() {
     const params = new URLSearchParams(window.location.search);
     let id = (params.get('id') || '').trim().toLowerCase();
+    let local = null;
 
     try {
         // Link kiểu cũ (?data=...) => tìm lại chứng nhận thật trên Sheets rồi chuyển sang ?id=
@@ -450,28 +455,72 @@ async function init() {
             return;
         }
 
-        // Mỗi phiên trình duyệt chỉ cộng 1 lượt xem cho mỗi chứng nhận (F5 không bị cộng thêm)
-        const seenKey = 'cert_seen_' + id;
-        let count = '1';
-        try { if (sessionStorage.getItem(seenKey)) count = '0'; } catch (e) {}
+        // Lượt xem được tải song song, không bắt trang chứng nhận phải chờ
+        loadViews(id);
 
-        const res = await fetch(API_URL + '?action=get&id=' + id + '&count=' + count).then(r => r.json());
+        // Nếu vừa tra cứu ở trang chủ => hiện chứng nhận NGAY từ dữ liệu đã lưu trên máy
+        local = getLocalCert(id);
+        if (local) await renderCertificate(local, id);
+
+        // Luôn kiểm tra lại với Google Sheets
+        const res = await fetch(API_URL + '?action=get&id=' + id).then(r => r.json());
 
         if (!res || !res.ok || !res.data) {
             showError('Không tìm thấy chứng nhận. Mã chứng nhận không đúng hoặc thông tin đã được cập nhật.');
             return;
         }
-        try { sessionStorage.setItem(seenKey, '1'); } catch (e) {}
 
-        if (res.views != null) {
-            document.getElementById('view-count').innerText = Number(res.views).toLocaleString('vi-VN');
+        saveLocalCert(res.data);
+        if (!local || !sameCert(local, res.data)) {
+            await renderCertificate(res.data, id);
         }
-
-        await renderCertificate(res.data, id);
     } catch (e) {
-        showError('Có lỗi khi tải chứng nhận, vui lòng thử lại.');
         console.error(e);
+        // Mất mạng nhưng đã có dữ liệu lưu trên máy => vẫn giữ chứng nhận đang hiện
+        if (!local) showError('Có lỗi khi tải chứng nhận, vui lòng thử lại.');
     }
+}
+
+// Mỗi phiên trình duyệt chỉ cộng 1 lượt xem cho mỗi chứng nhận (F5 không bị cộng thêm)
+function loadViews(id) {
+    const seenKey = 'cert_seen_' + id;
+    let count = '1';
+    try { if (sessionStorage.getItem(seenKey)) count = '0'; } catch (e) {}
+
+    fetch(API_URL + '?action=views&id=' + id + '&count=' + count)
+        .then(r => r.json())
+        .then(d => {
+            try { sessionStorage.setItem(seenKey, '1'); } catch (e) {}
+            if (d && d.views != null) {
+                document.getElementById('view-count').innerText = Number(d.views).toLocaleString('vi-VN');
+            }
+        })
+        .catch(err => console.error(err));
+}
+
+// ===== Dữ liệu chứng nhận lưu tạm trên máy (do trang tra cứu lưu lại) =====
+function getLocalCert(id) {
+    try {
+        const cache = JSON.parse(localStorage.getItem('cert_cache') || '{}');
+        return cache[id] ? cache[id].r : null;
+    } catch (e) {
+        return null;
+    }
+}
+
+function saveLocalCert(r) {
+    try {
+        const cache = JSON.parse(localStorage.getItem('cert_cache') || '{}');
+        cache[r.id] = { r: r, t: Date.now() };
+        const ids = Object.keys(cache).sort((a, b) => cache[b].t - cache[a].t);
+        ids.slice(100).forEach(k => delete cache[k]);
+        localStorage.setItem('cert_cache', JSON.stringify(cache));
+    } catch (e) {}
+}
+
+function sameCert(a, b) {
+    return ['hoten', 'lop', 'noidung', 'maloai', 'ngaycap', 'hoatdong']
+        .every(k => String(a[k] || '') === String(b[k] || ''));
 }
 
 // Giải mã link cũ, tra lại theo họ tên và chỉ chấp nhận nếu khớp đúng dữ liệu trên Sheets
@@ -532,6 +581,24 @@ async function renderCertificate(row, id) {
     // Chờ font tải xong rồi mới đo và co chữ cho vừa phôi
     await fontsReady;
     fitAllText();
+
+    // Tải sẵn html2canvas ở chế độ nền để bấm "Tải ảnh" không phải chờ
+    setTimeout(() => loadHtml2Canvas().catch(() => {}), 1500);
+}
+
+let html2canvasPromise = null;
+function loadHtml2Canvas() {
+    if (window.html2canvas) return Promise.resolve();
+    if (!html2canvasPromise) {
+        html2canvasPromise = new Promise((resolve, reject) => {
+            const sc = document.createElement('script');
+            sc.src = HTML2CANVAS_URL;
+            sc.onload = resolve;
+            sc.onerror = () => { html2canvasPromise = null; reject(new Error('Không tải được html2canvas')); };
+            document.head.appendChild(sc);
+        });
+    }
+    return html2canvasPromise;
 }
 
 // ======================= TỰ CO CHỮ CHO VỪA PHÔI =======================
@@ -589,7 +656,8 @@ async function downloadCertificate() {
     const prevTransform = wrapper.style.transform;
 
     try {
-        // Chờ font + ảnh phôi tải xong để ảnh xuất ra không bị sai font / trắng nền
+        // Chờ thư viện, font + ảnh phôi tải xong để ảnh xuất ra không bị sai font / trắng nền
+        await loadHtml2Canvas();
         await fontsReady;
         await document.fonts.ready;
         await templateReady;
