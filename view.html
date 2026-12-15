@@ -4,19 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <title>Giấy chứng nhận</title>
 <style>
-@font-face {
-    font-family: 'FS';
-    src: url('assets/fonts/FS BLONDESCRIPT-REGULAR.OTF') format('opentype'),
-         url('assets/fonts/FS BLONDESCRIPT-REGULAR.TTF') format('truetype');
-}
-@font-face {
-    font-family: 'CANDARA';
-    src: url('assets/fonts/CANDARA.TTF') format('truetype');
-}
+/* Font được nạp bằng JavaScript (FontFace) ở cuối file để chờ tải xong trước khi xuất ảnh */
 * {
     box-sizing: border-box;
+}
+/* Không cho trình duyệt điện thoại tự phóng to chữ (Android "font boosting", iPhone khi xoay ngang)
+   => nguyên nhân thường gặp gây xuống dòng / tràn chữ trên phôi */
+html {
+    -webkit-text-size-adjust: 100%;
+    -moz-text-size-adjust: 100%;
+    text-size-adjust: 100%;
 }
 
 /* =========================================================
@@ -46,6 +46,10 @@ body {
     border-radius: 5px;
     margin: 0 5px;
 }
+.print button:disabled {
+    opacity: .6;
+    cursor: wait;
+}
 .view-bar {
     text-align: right;
     margin-right: 90px;
@@ -69,7 +73,7 @@ body {
     background: #fff;
     box-shadow: 0 0 10px rgba(0,0,0,0.1);
 }
-.certificate img {
+.certificate > img {
     width: 100%;
     height: 100%;
     display: block;
@@ -89,6 +93,11 @@ body {
     font-weight: bold;
     color: #000;
     white-space: nowrap;
+}
+.name-label {
+    font-weight: 400 !important;
+    font-size: 0.89em;              /* = 40px khi tên 45px, tự co theo khi tên dài */
+    font-family: 'FS', cursive;
 }
 .class {
     position: absolute;
@@ -128,6 +137,103 @@ body {
     line-height: 1.6;
     color: #000;
     white-space: nowrap;
+}
+
+/* Mã QR xác thực: nền trắng đè lên QR cũ in sẵn trên phôi (góc dưới bên trái) */
+.qr-box {
+    position: absolute;
+    left: 116px;
+    top: 652px;
+    width: 92px;
+    height: 91px;
+    background: #fff;
+    text-align: center;
+    display: none;
+}
+.qr-box img {
+    display: block;
+    width: 60px;
+    height: 60px;
+    margin: 2px auto 0;
+    image-rendering: pixelated;
+}
+.qr-caption {
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 8px;
+    line-height: 1.15;
+    color: #000;
+    margin-top: 2px;
+    white-space: nowrap;
+}
+
+#loading-box {
+    text-align: center;
+    padding: 60px 20px;
+    font-size: 18px;
+    color: #005baa;
+    font-weight: 600;
+}
+
+/* Khung xem ảnh sau khi tạo trên điện thoại (nhấn giữ để lưu) */
+#img-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,.85);
+    z-index: 99999;
+    overflow: auto;
+    padding: 16px 10px 30px;
+    text-align: center;
+}
+#img-overlay p {
+    color: #fff;
+    font-size: 16px;
+    margin: 0 0 12px;
+}
+#img-overlay img {
+    width: 100%;
+    max-width: 1123px;
+    height: auto;
+    display: block;
+    margin: 0 auto 14px;
+    -webkit-touch-callout: default !important;
+    -webkit-user-select: auto !important;
+    user-select: auto !important;
+    pointer-events: auto !important;
+}
+#img-overlay button {
+    padding: 10px 28px;
+    border: none;
+    border-radius: 5px;
+    background: #fff;
+    color: #005baa;
+    font-size: 16px;
+    font-weight: bold;
+}
+
+/* =========================================================
+   MÀN HÌNH HẸP HƠN PHÔI (điện thoại xoay ngang, máy tính bảng):
+   thu nhỏ cả phôi theo chiều rộng màn hình, không tràn ngang
+   ========================================================= */
+@media (max-width: 1162px) {
+    body {
+        min-width: unset !important;
+        padding: 20px 10px;
+        overflow-x: hidden;
+    }
+    .view-bar {
+        margin-right: 10px;
+    }
+    .certificate-viewport {
+        width: 100%;
+        overflow: hidden;
+        align-items: flex-start;
+    }
+    .certificate-wrapper {
+        margin: 0;
+        transform-origin: top center;
+        flex-shrink: 0;
+    }
 }
 
 /* =========================================================
@@ -171,31 +277,56 @@ body {
     }
 }
 
+/* =========================================================
+   KHI IN: 1 TRANG A4 NẰM NGANG, KHÔNG LỀ
+   ========================================================= */
+@page {
+    size: A4 landscape;
+    margin: 0;
+}
 @media print {
-    .print, .no-print {
+    .print, .no-print, #img-overlay, #loading-box {
         display: none !important;
+    }
+    html, body {
+        min-width: 0 !important;
+        width: 297mm;
+        height: 210mm;
+        overflow: hidden;
     }
     body {
         background: white;
         padding: 0;
+        margin: 0;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
     }
     .certificate-viewport {
         height: auto !important;
+        display: block;
     }
     .certificate-wrapper {
         transform: none !important;
+        margin: 0;
+    }
+    .certificate {
+        margin: 0;
+        box-shadow: none;
+        page-break-inside: avoid;
     }
 }
 </style>
 </head>
 <body>
 
+<div id="loading-box">Đang tải chứng nhận...</div>
+
 <div id="error-box" style="display:none; text-align:center; padding:50px; font-size:20px; color:red;"></div>
 
 <div id="main-content" style="display:none;">
     <div class="print">
         <button onclick="window.print()">🖨 In chứng nhận</button>
-        <button onclick="downloadCertificate()">📥 Tải ảnh</button>
+        <button id="btn-download" onclick="downloadCertificate()">📥 Tải ảnh</button>
     </div>
 
     <div class="no-print view-bar">
@@ -206,25 +337,58 @@ body {
         <div class="certificate-wrapper" id="cert-wrapper">
             <div class="certificate">
                 <img id="cert-template" src="" alt="Phôi chứng nhận">
-                <div class="name">
-                    <span style="font-weight:400 !important;font-size:40px;font-family: 'FS', cursive">Đồng chí</span>
-                    <span id="cert-name"></span>
+                <div class="name" id="cert-name-box">
+                    <span id="name-line"><span class="name-label">Đồng chí</span> <span id="cert-name"></span></span>
                 </div>
-                <div class="class">
-                    Chi đoàn <span id="cert-class"></span>
+                <div class="class" id="cert-class-box">
+                    <span id="class-line">Chi đoàn <span id="cert-class"></span></span>
                 </div>
                 <div class="content" id="cert-content"></div>
                 <div class="date">
                     Cần Thơ, ngày <span id="cert-date"></span>
+                </div>
+                <div class="qr-box" id="qr-box">
+                    <img id="qr-img" alt="Mã QR xác thực">
+                    <div class="qr-caption">Quét mã QR<br>để xác thực chứng nhận</div>
                 </div>
             </div>
         </div>
     </div>
 </div>
 
+<div id="img-overlay">
+    <p>Nhấn giữ vào ảnh để lưu về máy</p>
+    <img id="overlay-img" alt="Giấy chứng nhận">
+    <button onclick="closeOverlay()">Đóng</button>
+</div>
+
 <script>
-const API_URL = 'https://script.google.com/macros/s/AKfycbzAQlozLt6Wh-BTStp2yG-jCJ4Gq2sI72DTKewtPSb8oFXi7bJkxHwM0qbsGXwURm8R/exec';
+// ======================= CẤU HÌNH =======================
+const API_URL   = 'https://script.google.com/macros/s/AKfycbytKKWX22Nh5JYeQ9Sa0lSA2uOzDOO1Rkv3OWMH66k104s9NOflZQuO1ImeL3af8Bv3/exec';
+const ASSET_DIR = 'assets/';          // Thư mục chứa phôi: cert_CN01.png, cert_CN02.png...
+const FONT_DIR  = 'assets/fonts/';    // Thư mục chứa font (tên file phải đúng chữ HOA/thường)
+const FONT_FILES = [
+    // [tên font dùng trong CSS, tên file, độ đậm]
+    ['FS',      'FS BLONDESCRIPT-REGULAR.OTF', '400'],
+    ['CANDARA', 'CANDARA.TTF',                 '400'],
+    ['CANDARA', 'CANDARAB.TTF',                '700']   // Candara đậm thật, không phải đậm giả
+];
+// =========================================================
+
 let currentStudentName = "SinhVien";
+let templateReady = Promise.resolve();
+
+// Nạp font và giữ lại "lời hứa" để chờ trước khi đo chữ / xuất ảnh
+const fontsReady = Promise.all(FONT_FILES.map(([family, file, weight]) => {
+    try {
+        const face = new FontFace(family, `url("${FONT_DIR}${encodeURIComponent(file)}")`, { weight });
+        return face.load()
+            .then(f => document.fonts.add(f))
+            .catch(err => console.warn('Không tải được font:', FONT_DIR + file, err));
+    } catch (e) {
+        return Promise.resolve();
+    }
+}));
 
 function decodeUTF8Base64(base64) {
     const binString = atob(base64);
@@ -233,11 +397,14 @@ function decodeUTF8Base64(base64) {
 }
 
 function showError(msg) {
+    document.getElementById('loading-box').style.display = 'none';
+    document.getElementById('main-content').style.display = 'none';
     document.getElementById('error-box').innerText = msg;
     document.getElementById('error-box').style.display = 'block';
 }
 
-// Chỉ co giãn phôi chứng nhận khi mở trên màn hình điện thoại (<= 768px)
+// Co giãn phôi chứng nhận khi màn hình hẹp hơn phôi (điện thoại dọc/ngang, máy tính bảng)
+const SCALE_BREAKPOINT = 1162;
 function scaleCertificateToFit() {
     const viewport = document.getElementById('cert-viewport');
     const wrapper = document.getElementById('cert-wrapper');
@@ -246,9 +413,9 @@ function scaleCertificateToFit() {
     const baseWidth = 1123;
     const baseHeight = 794;
 
-    if (window.innerWidth <= 768) {
+    if (window.innerWidth <= SCALE_BREAKPOINT) {
         const availableWidth = viewport.clientWidth;
-        const scale = availableWidth / baseWidth;
+        const scale = Math.min(1, availableWidth / baseWidth);
         wrapper.style.transform = `scale(${scale})`;
         viewport.style.height = `${baseHeight * scale}px`;
     } else {
@@ -258,106 +425,219 @@ function scaleCertificateToFit() {
 }
 
 window.addEventListener('resize', scaleCertificateToFit);
+window.addEventListener('orientationchange', () => setTimeout(scaleCertificateToFit, 200));
 
-window.addEventListener('DOMContentLoaded', () => {
+// ======================= TẢI CHỨNG NHẬN =======================
+window.addEventListener('DOMContentLoaded', init);
+
+async function init() {
     const params = new URLSearchParams(window.location.search);
-    const rawData = params.get('data');
-
-    if (!rawData) {
-        showError('Không có dữ liệu chứng nhận');
-        return;
-    }
+    let id = (params.get('id') || '').trim().toLowerCase();
 
     try {
-        const row = JSON.parse(decodeUTF8Base64(rawData));
-        if (!row || !row.hoten) {
-            showError('Dữ liệu không hợp lệ');
+        // Link kiểu cũ (?data=...) => tìm lại chứng nhận thật trên Sheets rồi chuyển sang ?id=
+        if (!id && params.get('data')) {
+            id = await resolveLegacyLink(params.get('data'));
+            if (!id) {
+                showError('Chứng nhận không hợp lệ hoặc thông tin đã được cập nhật. Vui lòng tra cứu lại.');
+                return;
+            }
+            history.replaceState(null, '', window.location.pathname + '?id=' + id);
+        }
+
+        if (!/^[a-f0-9]{16}$/.test(id)) {
+            showError('Không có dữ liệu chứng nhận');
             return;
         }
 
-        // Đếm lượt xem từng chứng nhận: lưu trên Google Sheets (sheet riêng "Stats")
-        const viewKey = String(row.hoten).trim() + '|' + String(row.hoatdong || '').trim();
-        fetch(API_URL + '?action=hitView&key=' + encodeURIComponent(viewKey))
-            .then(r => r.json())
-            .then(d => {
-                if (d && d.count != null) {
-                    document.getElementById('view-count').innerText = Number(d.count).toLocaleString('vi-VN');
-                }
-            })
-            .catch(err => console.error(err));
+        // Mỗi phiên trình duyệt chỉ cộng 1 lượt xem cho mỗi chứng nhận (F5 không bị cộng thêm)
+        const seenKey = 'cert_seen_' + id;
+        let count = '1';
+        try { if (sessionStorage.getItem(seenKey)) count = '0'; } catch (e) {}
 
-        // Gán đường dẫn ảnh phôi
-        const templatePath = 'assets/' + String(row.maloai || '').trim() + '.png';
-        const imgEl = document.getElementById('cert-template');
-        imgEl.onerror = function() {
-            document.getElementById('main-content').style.display = 'none';
-            showError('Không tìm thấy mẫu chứng nhận: ' + templatePath);
-        };
-        imgEl.src = templatePath;
+        const res = await fetch(API_URL + '?action=get&id=' + id + '&count=' + count).then(r => r.json());
 
-        // Điền thông tin vào chứng nhận
-        currentStudentName = row.hoten;
-        document.getElementById('cert-name').innerText = row.hoten;
-        document.getElementById('cert-class').innerText = row.lop || '';
+        if (!res || !res.ok || !res.data) {
+            showError('Không tìm thấy chứng nhận. Mã chứng nhận không đúng hoặc thông tin đã được cập nhật.');
+            return;
+        }
+        try { sessionStorage.setItem(seenKey, '1'); } catch (e) {}
 
-        const contentEl = document.getElementById('cert-content');
-        const contentText = row.noidung || '';
-        contentEl.innerText = contentText;
-        if (contentText.length > 130) {
-            contentEl.style.fontSize = '22px';
-            contentEl.style.lineHeight = '1.25';
+        if (res.views != null) {
+            document.getElementById('view-count').innerText = Number(res.views).toLocaleString('vi-VN');
         }
 
-        document.getElementById('cert-date').innerText = row.ngaycap || '';
-
-        document.getElementById('main-content').style.display = 'block';
-        scaleCertificateToFit();
+        await renderCertificate(res.data, id);
     } catch (e) {
-        showError('Dữ liệu không hợp lệ');
+        showError('Có lỗi khi tải chứng nhận, vui lòng thử lại.');
         console.error(e);
     }
-});
+}
 
-function downloadCertificate() {
+// Giải mã link cũ, tra lại theo họ tên và chỉ chấp nhận nếu khớp đúng dữ liệu trên Sheets
+async function resolveLegacyLink(rawData) {
+    try {
+        const old = JSON.parse(decodeUTF8Base64(rawData));
+        if (!old || !old.hoten) return null;
+
+        const norm = v => String(v || '').normalize('NFC').trim();
+        const list = await fetch(API_URL + '?name=' + encodeURIComponent(norm(old.hoten))).then(r => r.json());
+        if (!Array.isArray(list)) return null;
+
+        const match = list.find(r =>
+            norm(r.hoten) === norm(old.hoten) &&
+            norm(r.hoatdong) === norm(old.hoatdong) &&
+            norm(r.lop) === norm(old.lop) &&
+            norm(r.noidung) === norm(old.noidung)
+        );
+        return match ? match.id : null;
+    } catch (e) {
+        console.error(e);
+        return null;
+    }
+}
+
+async function renderCertificate(row, id) {
+    // Chỉ cho phép mã phôi gồm chữ, số, gạch dưới, gạch ngang
+    const maloai = String(row.maloai || '').trim();
+    if (!/^[A-Za-z0-9_-]+$/.test(maloai)) {
+        showError('Mẫu chứng nhận không hợp lệ');
+        return;
+    }
+
+    // Gán đường dẫn ảnh phôi
+    const templatePath = ASSET_DIR + maloai + '.png';
+    const imgEl = document.getElementById('cert-template');
+    templateReady = new Promise((resolve, reject) => {
+        imgEl.onload = resolve;
+        imgEl.onerror = reject;
+    });
+    templateReady.catch(() => showError('Không tìm thấy mẫu chứng nhận: ' + templatePath));
+    imgEl.src = templatePath;
+
+    // Điền thông tin vào chứng nhận
+    currentStudentName = row.hoten;
+    document.getElementById('cert-name').innerText = row.hoten;
+    document.getElementById('cert-class').innerText = row.lop || '';
+    document.getElementById('cert-content').innerText = row.noidung || '';
+    document.getElementById('cert-date').innerText = row.ngaycap || '';
+
+    // Mã QR dẫn về đúng chứng nhận này (dữ liệu xác thực từ Google Sheets)
+    renderQR(window.location.origin + window.location.pathname + '?id=' + id);
+
+    document.getElementById('loading-box').style.display = 'none';
+    document.getElementById('main-content').style.display = 'block';
+    scaleCertificateToFit();
+
+    // Chờ font tải xong rồi mới đo và co chữ cho vừa phôi
+    await fontsReady;
+    fitAllText();
+}
+
+// ======================= TỰ CO CHỮ CHO VỪA PHÔI =======================
+function fitAllText() {
+    fitWidth(document.getElementById('cert-name-box'), document.getElementById('name-line'), 880, 26);
+    fitWidth(document.getElementById('cert-class-box'), document.getElementById('class-line'), 880, 20);
+    fitHeight(document.getElementById('cert-content'), 145, 16);
+}
+
+// Giảm cỡ chữ đến khi dòng không vượt quá chiều rộng cho phép
+function fitWidth(box, line, maxWidth, minSize) {
+    box.style.fontSize = '';
+    let size = parseFloat(getComputedStyle(box).fontSize);
+    while (line.offsetWidth > maxWidth && size > minSize) {
+        size -= 1;
+        box.style.fontSize = size + 'px';
+    }
+}
+
+// Giảm cỡ chữ đến khi nội dung không vượt quá chiều cao cho phép
+function fitHeight(el, maxHeight, minSize) {
+    el.style.fontSize = '';
+    el.style.maxHeight = 'none';
+    let size = parseFloat(getComputedStyle(el).fontSize);
+    while (el.offsetHeight > maxHeight && size > minSize) {
+        size -= 1;
+        el.style.fontSize = size + 'px';
+    }
+    el.style.maxHeight = '';
+}
+
+function renderQR(url) {
+    try {
+        if (typeof qrcode !== 'function') return;   // Thư viện QR không tải được => giữ QR cũ trên phôi
+        const qr = qrcode(0, 'L');
+        qr.addData(url);
+        qr.make();
+        document.getElementById('qr-img').src = qr.createDataURL(8, 0);
+        document.getElementById('qr-box').style.display = 'block';
+    } catch (e) {
+        console.error(e);
+    }
+}
+
+// ======================= TẢI ẢNH =======================
+async function downloadCertificate() {
+    const btn = document.getElementById('btn-download');
     const wrapper = document.getElementById('cert-wrapper');
     const cert = document.querySelector('.certificate');
+    const oldText = btn.innerText;
+    btn.disabled = true;
+    btn.innerText = '⏳ Đang tạo ảnh...';
 
     // Trả về tỷ lệ gốc 1:1 trước khi xuất ảnh
     const prevTransform = wrapper.style.transform;
-    wrapper.style.transform = 'none';
 
-    html2canvas(cert, {
-        scale: 2,
-        useCORS: true,
-        allowTaint: true
-    }).then(canvas => {
+    try {
+        // Chờ font + ảnh phôi tải xong để ảnh xuất ra không bị sai font / trắng nền
+        await fontsReady;
+        await document.fonts.ready;
+        await templateReady;
+
+        wrapper.style.transform = 'none';
+        const canvas = await html2canvas(cert, {
+            scale: 2,
+            useCORS: true,
+            backgroundColor: '#ffffff'
+        });
         wrapper.style.transform = prevTransform;
+
         const imageUrl = canvas.toDataURL('image/png');
         const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 
         if (isMobile) {
-            const newTab = window.open();
-            if (newTab) {
-                newTab.document.write('<meta name="viewport" content="width=device-width, initial-scale=1.0">');
-                newTab.document.write('<img src="' + imageUrl + '" style="width:100%; height:auto; display:block;"/>');
-                newTab.document.write('<p style="text-align:center; font-family:sans-serif; font-size:16px; margin-top:16px;">Nhấn giữ vào ảnh để lưu về máy</p>');
-            } else {
-                window.location.href = imageUrl;
-            }
+            // Hiện ảnh ngay trên trang (không mở tab mới => không bị chặn popup)
+            document.getElementById('overlay-img').src = imageUrl;
+            document.getElementById('img-overlay').style.display = 'block';
         } else {
-            const safeName = currentStudentName.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9]/g, "_");
+            const safeName = currentStudentName.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").replace(/[^a-zA-Z0-9]/g, "_");
             const link = document.createElement('a');
             link.download = 'GiayChungNhan_' + safeName + '.png';
             link.href = imageUrl;
+            document.body.appendChild(link);
             link.click();
+            link.remove();
         }
-    }).catch(() => {
+    } catch (e) {
+        alert('Không tạo được ảnh, vui lòng thử lại.');
+        console.error(e);
+    } finally {
         wrapper.style.transform = prevTransform;
-    });
+        btn.disabled = false;
+        btn.innerText = oldText;
+    }
 }
 
-// Chặn chuột phải & phím tắt
-document.addEventListener('contextmenu', e => e.preventDefault());
+function closeOverlay() {
+    document.getElementById('img-overlay').style.display = 'none';
+    document.getElementById('overlay-img').src = '';
+}
+
+// Chặn chuột phải & phím tắt (trừ ảnh trong khung lưu ảnh, để nhấn giữ lưu được trên điện thoại)
+document.addEventListener('contextmenu', e => {
+    if (e.target.closest && e.target.closest('#img-overlay')) return;
+    e.preventDefault();
+});
 document.addEventListener('keydown', e => {
     if (e.key === 'F12' || e.keyCode === 123 ||
         (e.ctrlKey && (e.key === 'u' || e.key === 'U' || e.keyCode === 85)) ||
