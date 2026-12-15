@@ -23,7 +23,7 @@ body { background: #f5f6fa; }
         <h4>TRA CỨU GIẤY CHỨNG NHẬN HOẠT ĐỘNG ĐOÀN THANH NIÊN - HỘI SINH VIÊN</h4>
         <h5>Trường Cao đẳng Cần Thơ</h5>
         <div style="text-align:right;">
-            Lượt truy cập: <span id="visit-count">1</span>
+            Lượt truy cập: <span id="visit-count">...</span>
         </div>
     </div>
 </div>
@@ -52,9 +52,17 @@ body { background: #f5f6fa; }
 </div>
 
 <script>
-let count = parseInt(localStorage.getItem('visit_count') || '0') + 1;
-localStorage.setItem('visit_count', count);
-document.getElementById('visit-count').innerText = count.toLocaleString('vi-VN');
+const API_URL = 'https://script.google.com/macros/s/AKfycbzAQlozLt6Wh-BTStp2yG-jCJ4Gq2sI72DTKewtPSb8oFXi7bJkxHwM0qbsGXwURm8R/exec';
+
+// Đếm lượt truy cập: lưu trên Google Sheets (sheet riêng "Stats")
+fetch(API_URL + '?action=hitVisit')
+    .then(r => r.json())
+    .then(d => {
+        if (d && d.count != null) {
+            document.getElementById('visit-count').innerText = Number(d.count).toLocaleString('vi-VN');
+        }
+    })
+    .catch(err => console.error(err));
 
 function encodeUTF8Base64(str) {
     const bytes = new TextEncoder().encode(str);
@@ -83,7 +91,7 @@ function timkiem() {
     let name = rawName.normalize('NFC');
     document.getElementById("loading").style.display = "block";
 
-    const api = 'https://script.google.com/macros/s/AKfycbySqX92sEK_9e5L63QlIhSQbQdKht9skrRTJ6QpgSyDVxdV27MQ4jNpFyqab1Z--hAm/exec';
+    const api = API_URL;
 
     fetch(api + '?name=' + encodeURIComponent(name))
         .then(r => r.json())
